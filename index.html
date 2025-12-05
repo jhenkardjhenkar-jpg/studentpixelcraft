@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Student Budget Tracking • Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* ----- same styles as before (unchanged) ----- */
+    :root {
+      --purple: #4f46e5;
+      --purple-soft: #6366f1;
+      --hero-bg1: #241283;
+      --hero-bg2: #05001a;
+      
+      --dark: #020617;
+      --card: #0b1220;
+      --border: #1e293b;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --radius: 18px;
+    }
+    * { box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    body {
+      min-height:100vh;background:radial-gradient(circle at top,#312e81,#020617 55%);
+      color:var(--text);padding:16px;display:flex;align-items:center;justify-content:center;
+    }
+    .shell {
+      max-width:1280px;width:100%;background:#020617;border-radius:24px;overflow:hidden;
+      border:1px solid rgba(148,163,184,.35);display:grid;
+      grid-template-columns:minmax(0,0.95fr) minmax(0,1.4fr);min-height:640px;
+    }
+    @media (max-width:960px){.shell{grid-template-columns:minmax(0,1fr);} .hero{border-right:none;border-bottom:1px solid rgba(148,163,184,.4);}}
+
+    .hero{background:radial-gradient(circle at top left,#6366f1 0,#241283 35%,#05001a 100%);
+      padding:26px 26px 22px;color:#f9fafb;display:flex;flex-direction:column;gap:24px;}
+    .hero-logo{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:12px;}
+    .hero-logo-badge{width:34px;height:34px;border-radius:999px;background:radial-gradient(circle at 30% 30%,#fde047,#f97316);
+      display:flex;align-items:center;justify-content:center;color:#111827;font-weight:800;font-size:16px;box-shadow:0 0 0 3px rgba(15,23,42,.65);}
+    .hero-chip{margin-top:14px;display:inline-flex;align-items:center;gap:9px;padding:6px 12px;border-radius:999px;
+      background:rgba(15,23,42,.55);border:1px solid rgba(191,219,254,.7);font-size:11px;text-transform:uppercase;letter-spacing:.12em;}
+    .hero-chip-dot{width:9px;height:9px;border-radius:999px;background:#22c55e;box-shadow:0 0 0 4px rgba(22,163,74,.45);}
+    .hero-title{margin-top:28px;font-size:30px;line-height:1.18;font-weight:700;}
+    .hero-sub{margin-top:10px;font-size:14px;color:#e0e7ff;max-width:340px;}
+    .hero-metrics{margin-top:26px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;font-size:12px;}
+    .hcard{background:rgba(15,23,42,.75);border-radius:16px;padding:10px 12px;border:1px solid rgba(129,140,248,.55);}
+    .hlabel{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:#c7d2fe;}
+    .hvalue{margin-top:4px;font-weight:700;}
+    .hsub{margin-top:3px;color:#cbd5f5;font-size:11px;}
+    .hero-footer{margin-top:auto;padding-top:16px;border-top:1px dashed rgba(165,180,252,.6);font-size:11px;color:#e0e7ff;}
+
+    .workspace{background:radial-gradient(circle at top,#020617 0,#020617 50%,#000 100%);
+      padding:18px;display:flex;flex-direction:column;gap:10px;position:relative;}
+
+    .ws-header{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+    .ws-title{font-size:20px;font-weight:600;}
+    .ws-sub{font-size:12px;color:var(--muted);}
+    .ws-user{display:flex;align-items:center;gap:8px;}
+    .ws-user-pill{padding:4px 10px;border-radius:999px;border:1px solid var(--border);font-size:11px;color:var(--muted);}
+    .ws-avatar{width:32px;height:32px;border-radius:999px;background:#22c55e;color:#022c22;
+      display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;}
+
+    .chip-bar{margin-top:4px;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;
+      border:1px solid rgba(148,163,184,.7);font-size:11px;text-transform:uppercase;letter-spacing:.11em;color:#c7d2fe;
+      background:rgba(15,23,42,.8);}
+    .chip-dot{width:8px;height:8px;border-radius:999px;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.4);}
+
+    .login-screen{position:absolute;inset:0;background:rgba(15,23,42,.98);display:flex;align-items:center;justify-content:center;
+      padding:16px;z-index:20;}
+    .login-card{width:100%;max-width:380px;background:#020617;padding:22px 20px 18px;border-radius:18px;
+      border:1px solid rgba(75,85,99,.9);box-shadow:0 20px 50px rgba(15,23,42,.9);}
+    .login-title{font-size:19px;font-weight:650;margin-bottom:8px;}
+    .label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;}
+    .input{width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(55,65,81,.9);background:#020617;color:var(--text);font-size:13px;}
+    .input:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 1px rgba(129,140,248,.8);}
+    .btn{border:none;border-radius:999px;padding:9px 14px;font-size:13px;cursor:pointer;font-weight:500;}
+    .btn-primary{width:100%;margin-top:10px;background:linear-gradient(135deg,#4f46e5,#6366f1);color:white;box-shadow:0 12px 30px rgba(79,70,229,.8);}
+    .btn-ghost{margin-top:10px;width:100%;background:rgba(15,23,42,.9);border:1px dashed rgba(148,163,184,.8);color:#cbd5f5;font-size:12px;}
+    .helper{font-size:11px;color:var(--muted);margin-top:8px;}
+
+    .tabs{margin-top:10px;background:rgba(15,23,42,.96);border-radius:999px;border:1px solid var(--border);padding:4px;display:flex;gap:8px;}
+    .tab{flex:1;border-radius:999px;padding:9px 10px;border:none;cursor:pointer;font-size:13px;color:var(--muted);
+      background:transparent;display:flex;align-items:center;justify-content:center;gap:8px;}
+    .tab.active{background:radial-gradient(circle at top,#6366f1,#4f46e5);color:white;box-shadow:0 10px 30px rgba(79,70,229,.9);}
+
+    .content{margin-top:12px;background:radial-gradient(circle at top left,#020617,#020617 55%);border-radius:18px;border:1px solid var(--border);
+      padding:14px;flex:1;display:flex;flex-direction:column;gap:12px;}
+    .screen{display:none;}
+    .screen.active{display:block;}
+
+    .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+    .grid-2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;margin-top:10px;}
+    @media (max-width:960px){.grid-3{grid-template-columns:minmax(0,1fr);} .grid-2{grid-template-columns:minmax(0,1fr);}}
+
+    .card{background:var(--card);border-radius:16px;border:1px solid var(--border);padding:12px 13px 10px;}
+    .card-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);margin-bottom:6px;}
+    .pill-soft{border-radius:999px;padding:3px 9px;border:1px solid rgba(148,163,184,.8);font-size:10px;color:var(--muted);background:rgba(15,23,42,.9);}
+    .big-value{font-size:22px;font-weight:700;margin-top:4px;}
+    .support-text{font-size:12px;color:var(--muted);margin-top:2px;}
+    .trend{font-size:11px;margin-top:2px;}
+    .trend.up{color:var(--success);}
+    .trend.down{color:var(--danger);}
+    .progress-track{width:100%;height:8px;background:#020617;border-radius:999px;overflow:hidden;margin-top:6px;}
+    .progress-fill{height:100%;background:linear-gradient(90deg,#22c55e,#bef264);border-radius:999px;width:0%;transition:width .25s ease;}
+    .small{font-size:11px;color:var(--muted);margin-top:4px;}
+
+    table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;}
+    th,td{padding:6px 6px;border-bottom:1px solid rgba(30,41,59,.9);text-align:left;}
+    th{font-size:11px;text-transform:uppercase;color:var(--muted);}
+    td.amount{text-align:right;}
+    .cat-pill{font-size:10px;padding:3px 7px;border-radius:999px;background:rgba(59,130,246,.25);color:#bfdbfe;}
+
+    .chart-box{margin-top:8px;position:relative;height:180px;}
+
+    .form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px;}
+    @media (max-width:640px){.form-row{grid-template-columns:minmax(0,1fr);}}
+    .input-select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(55,65,81,.9);background:#020617;color:var(--text);font-size:13px;}
+    textarea{width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(55,65,81,.9);background:#020617;color:var(--text);font-size:13px;min-height:60px;resize:vertical;}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- HERO -->
+    <aside class="hero">
+      <div>
+        <div class="hero-logo">
+          <div class="hero-logo-badge">₹</div>
+          <div>STUDENT BUDGET TRACKING</div>
+        </div>
+
+        <div class="hero-chip"><span class="hero-chip-dot"></span>Designed for students</div>
+
+        <h1 class="hero-title">Track your student budget with clarity.</h1>
+        <p class="hero-sub">
+          Simple budgeting for college life: daily spends, monthly budgets, and savings goals in one clean dashboard.
+        </p>
+
+        <div class="hero-metrics">
+          <div class="hcard">
+            <div class="hlabel">Avg. monthly savings</div>
+            <div class="hvalue">₹1,850</div>
+            <div class="hsub">Students using goals</div>
+          </div>
+          <div class="hcard">
+            <div class="hlabel">On‑budget streak</div>
+            <div class="hvalue">23 days</div>
+            <div class="hsub">Since last overspend</div>
+          </div>
+          <div class="hcard">
+            <div class="hlabel">Top category</div>
+            <div class="hvalue">Food &amp; Cafe</div>
+            <div class="hsub">41% of spend</div>
+          </div>
+          <div class="hcard">
+            <div class="hlabel">Goal progress</div>
+            <div class="hvalue">76%</div>
+            <div class="hsub">Emergency fund</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-footer">
+        Student Budget Tracking Sprint • Build a calm, student‑friendly money dashboard.
+      </div>
+    </aside>
+
+    <!-- WORKSPACE -->
+    <main class="workspace">
+      <!-- LOGIN -->
+      <div class="login-screen" id="loginScreen">
+        <div class="login-card">
+          <div class="login-title">Welcome to Student Budget Tracking</div>
+          <p class="support-text">
+            Log in with your name and college email. This prototype stores data only in your browser.[web:113]
+          </p>
+
+          <label class="label" for="loginName">Name</label>
+          <input id="loginName" class="input" placeholder="e.g., Jhenkar D" />
+
+          <label class="label" for="loginEmail" style="margin-top:8px;">College email</label>
+          <input id="loginEmail" class="input" type="email" placeholder="you@gmit.edu" />
+
+          <button class="btn btn-primary" id="loginBtn" type="button">Continue to dashboard →</button>
+          <button class="btn btn-ghost" id="demoBtn" type="button">Skip • View demo dashboard</button>
+
+          <p class="helper">
+            No password, no backend. Everything stays inside localStorage on this device only.[web:83]
+          </p>
+        </div>
+      </div>
+
+      <header>
+        <div class="ws-header">
+          <div>
+            <div class="ws-title">Student Budgeting Workspace</div>
+            <div class="ws-sub">Log in, add expenses, and watch your month in pixels.</div>
+          </div>
+          <div class="ws-user">
+            <div class="ws-user-pill" id="userLabel">Guest</div>
+            <div class="ws-avatar" id="userAvatar">?</div>
+          </div>
+        </div>
+        <div class="chip-bar">
+          <span class="chip-dot"></span>UI/UX prototype • No real banking
+        </div>
+      </header>
+
+      <!-- Tabs -->
+      <nav class="tabs">
+        <button class="tab active" data-target="homeScreen" type="button">🏠 Home</button>
+        <button class="tab" data-target="addScreen" type="button">➕ Add Expense</button>
+        <button class="tab" data-target="insightsScreen" type="button">📊 Insights</button>
+        <button class="tab" data-target="goalsScreen" type="button">🎯 Budget & Goals</button>
+      </nav>
+
+      <!-- Content -->
+      <section class="content">
+        <!-- HOME -->
+        <div class="screen active" id="homeScreen">
+          <div class="grid-3">
+            <div class="card">
+              <div class="card-head">
+                <span>Month overview</span>
+                <span class="pill-soft" id="monthLabel">Dec 2025</span>
+              </div>
+              <div class="big-value" id="homeTotal">₹0</div>
+              <div class="support-text" id="homeTxCount">0 transactions logged</div>
+              <div class="support-text" id="homeAvg">Average per day: ₹0</div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span>Budgets</span>
+                <span class="pill-soft" id="budgetPill">No budget set</span>
+              </div>
+              <div class="big-value" id="budgetLeft">₹0</div>
+              <div class="trend" id="budgetText">Set a monthly budget to activate this card.</div>
+              <div class="progress-track">
+                <div class="progress-fill" id="budgetFill"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span>Savings goals</span>
+                <span class="pill-soft">Goal streak</span>
+              </div>
+              <div class="big-value" id="goalsCount">0 active</div>
+              <div class="trend up" id="goalsText">Add a saving goal to stay motivated.</div>
+              <div class="support-text">Use goals for trips, gadgets, or emergency funds.</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <span>Recent activity</span>
+                <span class="pill-soft">Autosave • Last 7</span>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Note</th>
+                    <th class="amount">Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="recentBody"></tbody>
+              </table>
+              <p class="small">
+                This table updates whenever you add a new expense from the Add Expense tab.[web:16]
+              </p>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span>Today vs monthly pattern</span>
+                <span class="pill-soft">Auto • Smart glance</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="miniChart"></canvas>
+              </div>
+              <p class="small" id="miniCaption">
+                Each bar shows a day of this month. Spikes = heavy spend days.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADD EXPENSE -->
+        <div class="screen" id="addScreen">
+          <div class="card">
+            <div class="card-head">
+              <span>Add expense</span>
+              <span class="pill-soft">Updates dashboard & insights</span>
+            </div>
+
+            <div class="form-row">
+              <div>
+                <label class="label" for="amountInput">Amount (₹)</label>
+                <input id="amountInput" class="input" type="number" min="1" placeholder="120" />
+              </div>
+              <div>
+                <label class="label" for="categoryInput">Category</label>
+                <select id="categoryInput" class="input-select">
+                  <option>Food & Cafe</option>
+                  <option>Transport</option>
+                  <option>Shopping</option>
+                  <option>Hostel & Rent</option>
+                  <option>College & Fees</option>
+                  <option>Subscriptions</option>
+                  <option>Others</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div>
+                <label class="label" for="dateInput">Date</label>
+                <input id="dateInput" class="input" type="date" />
+              </div>
+              <div>
+                <label class="label" for="paymentInput">Paid via</label>
+                <select id="paymentInput" class="input-select">
+                  <option>UPI</option>
+                  <option>Cash</option>
+                  <option>Card</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="label" for="noteInput">Short note</label>
+            <textarea id="noteInput" placeholder="Group lunch at college canteen"></textarea>
+
+            <button class="btn btn-primary" id="addExpenseBtn" type="button" style="margin-top:10px;max-width:180px;">
+              Save expense
+            </button>
+            <p class="small">Your expense is stored in localStorage and reflected in all charts.[web:16][web:83]</p>
+          </div>
+        </div>
+
+        <!-- INSIGHTS -->
+        <div class="screen" id="insightsScreen">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <span>Spending by category</span>
+                <span class="pill-soft">Bar chart</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="catChart"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <span>Quick totals</span>
+                <span class="pill-soft">Auto summary</span>
+              </div>
+              <p class="support-text" id="insightText">No data yet.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- GOALS -->
+        <div class="screen" id="goalsScreen">
+          <div class="card">
+            <div class="card-head">
+              <span>Monthly budget</span>
+              <span class="pill-soft">Cap your spending</span>
+            </div>
+            <label class="label" for="budgetInput">Total budget for this month (₹)</label>
+            <input id="budgetInput" class="input" type="number" min="0" placeholder="6000" />
+            <button class="btn btn-primary" id="saveBudgetBtn" type="button" style="margin-top:10px;max-width:160px;">
+              Save budget
+            </button>
+            <p class="small">Home card will show how much of this budget you have already used.</p>
+          </div>
+
+          <div class="card" style="margin-top:10px;">
+            <div class="card-head">
+              <span>Savings goals</span>
+              <span class="pill-soft">Visual progress</span>
+            </div>
+            <div class="form-row">
+              <div>
+                <label class="label" for="goalNameInput">Goal name</label>
+                <input id="goalNameInput" class="input" placeholder="New headphones" />
+              </div>
+              <div>
+                <label class="label" for="goalTargetInput">Target (₹)</label>
+                <input id="goalTargetInput" class="input" type="number" min="0" />
+              </div>
+            </div>
+            <label class="label" for="goalSavedInput">Saved so far (₹)</label>
+            <input id="goalSavedInput" class="input" type="number" min="0" />
+
+            <button class="btn btn-primary" id="addGoalBtn" type="button" style="margin-top:10px;max-width:150px;">
+              Add goal
+            </button>
+
+            <div id="goalsList" style="margin-top:10px;">
+              <p class="small">No goals yet. Add one above.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      const LS_EXP = "sbt_expenses_v1";
+      const LS_BUD = "sbt_budget_v1";
+      const LS_GOALS = "sbt_goals_v1";
+
+      let expenses = JSON.parse(localStorage.getItem(LS_EXP) || "[]");
+      let budget = JSON.parse(localStorage.getItem(LS_BUD) || "0");
+      let goals = JSON.parse(localStorage.getItem(LS_GOALS) || "[]");
+
+      const loginScreen = document.getElementById("loginScreen");
+      const loginBtn = document.getElementById("loginBtn");
+      const demoBtn = document.getElementById("demoBtn");
+      const loginName = document.getElementById("loginName");
+      const userLabel = document.getElementById("userLabel");
+      const userAvatar = document.getElementById("userAvatar");
+
+      function money(n){return "₹"+Number(n||0).toLocaleString("en-IN");}
+
+      function setToday(){
+        const d = new Date().toISOString().split("T")[0];
+        document.getElementById("dateInput").value = d;
+        document.getElementById("monthLabel").textContent =
+          new Date().toLocaleString("default",{month:"short",year:"numeric"});
+      }
+      setToday();
+
+      function finishLogin(name){
+        const n = name || loginName.value.trim() || "Student";
+        const initials = n.split(" ").map(x=>x[0]).join("").slice(0,2).toUpperCase();
+        userLabel.textContent = n;
+        userAvatar.textContent = initials || "?";
+        loginScreen.style.display = "none";
+      }
+
+      loginBtn.addEventListener("click", function() {
+        finishLogin();
+      });
+
+      demoBtn.addEventListener("click", function() {
+        finishLogin("Demo Student");
+      });
+
+      // Tabs
+      document.querySelectorAll(".tab").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+          document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+          document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(btn.dataset.target).classList.add("active");
+        });
+      });
+
+      // Add expense
+      const amountInput = document.getElementById("amountInput");
+      const categoryInput = document.getElementById("categoryInput");
+      const dateInput = document.getElementById("dateInput");
+      const paymentInput = document.getElementById("paymentInput");
+      const noteInput = document.getElementById("noteInput");
+      document.getElementById("addExpenseBtn").onclick = () => {
+        const amt = parseFloat(amountInput.value);
+        if(isNaN(amt) || amt <= 0){alert("Enter valid amount.");return;}
+        const exp = {
+          id: Date.now(),
+          amount: amt,
+          category: categoryInput.value,
+          date: dateInput.value || new Date().toISOString().split("T")[0],
+          payment: paymentInput.value,
+          note: noteInput.value.trim()
+        };
+        expenses.push(exp);
+        localStorage.setItem(LS_EXP, JSON.stringify(expenses));
+        amountInput.value=""; noteInput.value="";
+        refreshAll();
+        alert("Expense added.");
+      };
+
+      // Budget & goals
+      document.getElementById("saveBudgetBtn").onclick = () => {
+        budget = parseFloat(document.getElementById("budgetInput").value) || 0;
+        localStorage.setItem(LS_BUD, JSON.stringify(budget));
+        refreshAll();
+        alert("Budget saved.");
+      };
+
+      document.getElementById("addGoalBtn").onclick = () => {
+        const name = document.getElementById("goalNameInput").value.trim();
+        const target = parseFloat(document.getElementById("goalTargetInput").value)||0;
+        const saved = parseFloat(document.getElementById("goalSavedInput").value)||0;
+        if(!name || target<=0){alert("Enter goal name and target.");return;}
+        const g = {id:Date.now(),name,target,saved};
+        goals.push(g);
+        localStorage.setItem(LS_GOALS, JSON.stringify(goals));
+        document.getElementById("goalNameInput").value="";
+        document.getElementById("goalTargetInput").value="";
+        document.getElementById("goalSavedInput").value="";
+        refreshAll();
+      };
+
+      let miniChart, catChart;
+
+      function monthlyExpenses(){
+        const now=new Date();const m=now.getMonth(),y=now.getFullYear();
+        return expenses.filter(e=>{const d=new Date(e.date);return d.getMonth()===m && d.getFullYear()===y;});
+      }
+
+      function refreshHome(){
+        const homeEx = monthlyExpenses();
+        const total = homeEx.reduce((s,e)=>s+e.amount,0);
+        const today = new Date();
+        document.getElementById("homeTotal").textContent = money(total);
+        document.getElementById("homeTxCount").textContent =
+          homeEx.length+" transaction"+(homeEx.length!==1?"s":"")+" logged";
+        document.getElementById("homeAvg").textContent =
+          "Average per day: "+money(Math.round(total / Math.max(today.getDate(),1)));
+
+        const budgetPill = document.getElementById("budgetPill");
+        const budgetLeft = document.getElementById("budgetLeft");
+        const budgetText = document.getElementById("budgetText");
+        const budgetFill = document.getElementById("budgetFill");
+
+        if(!budget || budget<=0){
+          budgetPill.textContent = "No budget set";
+          budgetLeft.textContent = money(0);
+          budgetText.textContent = "Set a monthly budget to activate this card.";
+          budgetText.className="trend";
+          budgetFill.style.width="0%";
+        }else{
+          const usedPct = Math.min((total/budget)*100, 150);
+          const remaining = Math.max(budget-total,0);
+          budgetPill.textContent = usedPct.toFixed(0)+"% used";
+          budgetLeft.textContent = money(remaining);
+          budgetText.textContent = usedPct>100 ?
+            "You are over budget. Try a no‑spend day." :
+            "You are within budget. Nice control.";
+          budgetText.className="trend "+(usedPct>100?"down":"up");
+          budgetFill.style.width = Math.min(usedPct,100).toFixed(0)+"%";
+        }
+
+        const goalsCountEl = document.getElementById("goalsCount");
+        const goalsTextEl = document.getElementById("goalsText");
+        goalsCountEl.textContent = goals.length+" active";
+        if(!goals.length){
+          goalsTextEl.textContent="Add a saving goal to stay motivated.";
+          goalsTextEl.className="trend up";
+        }else{
+          const done = goals.filter(g=>g.saved>=g.target && g.target>0).length;
+          goalsTextEl.textContent = done ? done+" goal(s) already reached." :
+            "Keep adding a little every week.";
+          goalsTextEl.className="trend up";
+        }
+
+        const recentBody = document.getElementById("recentBody");
+        recentBody.innerHTML="";
+        const latest = [...homeEx].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,7);
+        if(!latest.length){
+          recentBody.innerHTML='<tr><td colspan="4" style="padding:8px;color:var(--muted);">No expenses yet. Add one from the Add Expense tab.</td></tr>';
+        }else{
+          latest.forEach(e=>{
+            const tr=document.createElement("tr");
+            tr.innerHTML=`
+              <td>${e.date}</td>
+              <td><span class="cat-pill">${e.category}</span></td>
+              <td>${e.note||"-"}</td>
+              <td class="amount">${money(e.amount)}</td>`;
+            recentBody.appendChild(tr);
+          });
+        }
+      }
+
+      function refreshGoalsList(){
+        const container = document.getElementById("goalsList");
+        container.innerHTML="";
+        if(!goals.length){
+          container.innerHTML='<p class="small">No goals yet. Add one above.</p>';
+          return;
+        }
+        goals.forEach(g=>{
+          const pct = g.target?Math.min((g.saved/g.target)*100,100):0;
+          const div=document.createElement("div");
+          div.style.marginBottom="8px";
+          div.innerHTML=`
+            <div style="display:flex;justify-content:space-between;font-size:13px;">
+              <strong>${g.name}</strong>
+              <span>${money(g.saved)} / ${money(g.target)}</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct.toFixed(0)}%;"></div></div>
+            <div class="small">${pct.toFixed(0)}% complete</div>
+          `;
+          container.appendChild(div);
+        });
+      }
+
+      function refreshInsights(){
+        const monthEx = monthlyExpenses();
+        const total = monthEx.reduce((s,e)=>s+e.amount,0);
+        const highest = monthEx.reduce((m,e)=>e.amount>m?e.amount:m,0);
+        const insightText = document.getElementById("insightText");
+        if(!monthEx.length){
+          insightText.textContent="No data yet. Start logging expenses to unlock insights.";
+        }else{
+          insightText.textContent =
+            "This month you have spent "+money(total)+
+            " across "+monthEx.length+" transactions. Highest single transaction is "+
+            money(highest)+".";
+        }
+      }
+
+      function buildCharts(){
+        const monthEx = monthlyExpenses();
+
+        const byDay={};
+        monthEx.forEach(e=>{
+          byDay[e.date]=(byDay[e.date]||0)+e.amount;
+        });
+        const labels = Object.keys(byDay).sort();
+        const values = labels.map(d=>byDay[d]);
+        const miniCtx = document.getElementById("miniChart").getContext("2d");
+        if(miniChart) miniChart.destroy();
+        miniChart = new Chart(miniCtx,{
+          type:"bar",
+          data:{labels, datasets:[{data:values, backgroundColor:"#4f46e5"}]},
+          options:{
+            plugins:{legend:{display:false}},
+            responsive:true, maintainAspectRatio:false,
+            scales:{
+              x:{ticks:{color:"#9ca3af",font:{size:10}},grid:{display:false}},
+              y:{ticks:{color:"#9ca3af",font:{size:10}},grid:{color:"rgba(30,41,59,.6)"}}
+            }
+          }
+        });
+
+        const catTotals={};
+        monthEx.forEach(e=>{
+          catTotals[e.category]=(catTotals[e.category]||0)+e.amount;
+        });
+        const cLabels=Object.keys(catTotals);
+        const cValues=Object.values(catTotals);
+        const catCtx=document.getElementById("catChart").getContext("2d");
+        if(catChart) catChart.destroy();
+        catChart=new Chart(catCtx,{
+          type:"bar",
+          data:{labels:cLabels,datasets:[{data:cValues,backgroundColor:["#6366f1","#22c55e","#f97316","#eab308","#a855f7","#06b6d4","#ef4444"]}]},
+          options:{
+            plugins:{legend:{display:false}},
+            responsive:true, maintainAspectRatio:false,
+            scales:{
+              x:{ticks:{color:"#9ca3af",font:{size:10}},grid:{display:false}},
+              y:{ticks:{color:"#9ca3af",font:{size:10}},grid:{color:"rgba(30,41,59,.6)"}}
+            }
+          }
+        });
+      }
+
+      function refreshAll(){
+        refreshHome();
+        refreshGoalsList();
+        refreshInsights();
+        buildCharts();
+      }
+
+      if(!expenses.length){
+        expenses = [
+          { date:"2025-12-05", category:"Food & Cafe", note:"Group lunch with college canteen", amount:120 },
+          { date:"2025-12-04", category:"Shopping", note:"Notebook & pens", amount:210 },
+          { date:"2025-12-04", category:"Food & Cafe", note:"Evening snacks", amount:90 }
+        ];
+        localStorage.setItem(LS_EXP, JSON.stringify(expenses));
+      }
+
+      refreshAll();
+    });
+  </script>
+</body>
+</html>
